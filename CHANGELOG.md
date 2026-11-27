@@ -8,7 +8,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 ### 🚀 Changed
 - **Pinned default CLI version**
-  The `cliVersion` input defaults to Cloudsmith CLI 1.32.0 instead of `latest`. A new major version of the CLI does not reach pipelines that use the default. The maintainers update the pinned version for each CLI release with the same major version. Set `cliVersion` to `latest` to install the newest release.
+  The `cliVersion` input defaults to a pinned Cloudsmith CLI version instead of `latest`. A new major version of the CLI does not reach pipelines that use the default. The maintainers update the pinned version for each CLI release with the same major version. Set `cliVersion` to `latest` to install the newest release.
 
 ---
 
