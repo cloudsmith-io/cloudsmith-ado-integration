@@ -13,6 +13,12 @@ Configure the following under **Settings > Secrets and variables > Actions**.
 | Secret | `CLOUDSMITH_BOT_TOKEN` | Cloudsmith Bot token that opens and merges the Cloudsmith CLI bump pull requests. It needs `Contents: write`, `Pull requests: write`, and `Commit statuses: read` |
 | Secret | `CLOUDSMITH_BOT_SSH_SIGNING_KEY` | Private SSH key that signs the commits of Cloudsmith Bot |
 
+Configure the following under **Settings > Secrets and variables > Dependabot**.
+
+| Type | Name | Purpose |
+| --- | --- | --- |
+| Secret | `CLOUDSMITH_BOT_TOKEN` | Cloudsmith Bot token that approves and merges minor and patch Dependabot pull requests |
+
 ## Version and compatibility rules
 
 Before releasing, the following versions must match:
