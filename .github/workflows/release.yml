@@ -65,7 +65,10 @@ jobs:
     if: needs.version.outputs.released == 'false'
     permissions:
       contents: write # create the GitHub release
+      id-token: write # exchanged for a Cloudsmith token through OIDC
     runs-on: ubuntu-latest
+    env:
+      CLOUDSMITH_DEPS: ${{ secrets.CLOUDSMITH_DEPS_API_HOST != '' }}
 
     steps:
     - name: Checkout code
@@ -78,6 +81,30 @@ jobs:
       with:
         node-version: '20'
         package-manager-cache: false
+
+    - name: Install the Cloudsmith CLI
+      id: cloudsmith-cli
+      if: env.CLOUDSMITH_DEPS == 'true'
+      uses: $/.github/actions/install-cloudsmith-cli
+
+    - name: Resolve npm packages through Cloudsmith
+      if: env.CLOUDSMITH_DEPS == 'true'
+      shell: bash
+      env:
+        CLOUDSMITH_API_HOST: https://${{ secrets.CLOUDSMITH_DEPS_API_HOST }}
+        CLOUDSMITH_ORG: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
+        CLOUDSMITH_SERVICE_SLUG: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
+        CLOUDSMITH_OIDC_AUDIENCE: https://github.com/${{ github.repository_owner }}
+        CLOUDSMITH_REPO: ${{ secrets.CLOUDSMITH_DEPS_REPO }}
+        CLOUDSMITH_CLI: ${{ steps.cloudsmith-cli.outputs.executable }}
+        NPM_DOMAIN: ${{ secrets.CLOUDSMITH_DEPS_NPM_DOMAIN }}
+      run: |
+        set -euo pipefail
+        token="$("${CLOUDSMITH_CLI}" credential-helper generic | node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0, "utf8")).password)')"
+        echo "::add-mask::${token}"
+        registry="${NPM_DOMAIN}/${CLOUDSMITH_ORG}/${CLOUDSMITH_REPO}/"
+        npm config set --location=user registry "https://${registry}"
+        npm config set --location=user "//${registry}:_authToken" "${token}"
 
     - name: Install dependencies
       run: |
