@@ -6,7 +6,13 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ---
 
 ## [Unreleased]
+
+---
+
+## [2.2.0] - 2026-12-04
 ### 🚀 Changed
+- **Cloudsmith CLI 1.32.1**
+  The `cliVersion` input defaults to Cloudsmith CLI 1.32.1.
 - **Pinned default CLI version**
   The `cliVersion` input defaults to a pinned Cloudsmith CLI version instead of `latest`. A new major version of the CLI does not reach pipelines that use the default. The maintainers update the pinned version for each CLI release with the same major version. Set `cliVersion` to `latest` to install the newest release.
 
@@ -130,6 +136,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+[2.2.0]: https://github.com/cloudsmith-io/cloudsmith-ado-integration/releases/tag/v2.2.0
 [2.1.0]: https://github.com/cloudsmith-io/cloudsmith-ado-integration/releases/tag/v2.1.0
 [1.2.1]: https://github.com/cloudsmith-io/cloudsmith-ado-integration/releases/tag/v1.2.1
 [1.2.0]: https://github.com/cloudsmith-io/cloudsmith-ado-integration/releases/tag/v1.2.0
