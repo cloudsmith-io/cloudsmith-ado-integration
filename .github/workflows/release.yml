@@ -82,25 +82,10 @@ jobs:
         node-version: '20'
         package-manager-cache: false
 
-    # The action needs auth inputs and puts them in the job environment, so
-    # run only its installer. The token step keeps the settings in its own environment.
-    - name: Check out the Cloudsmith CLI installer
-      if: env.CLOUDSMITH_DEPS == 'true'
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        repository: cloudsmith-io/cloudsmith-cli-action
-        ref: 3efe6b9471642fbe111d3dd158894310b3457e56 # v3.4.1
-        path: .cloudsmith-cli-action
-        persist-credentials: false
-
     - name: Install the Cloudsmith CLI
       id: cloudsmith-cli
       if: env.CLOUDSMITH_DEPS == 'true'
-      run: |
-        set -euo pipefail
-        sh .cloudsmith-cli-action/installer/install.sh --version 1.32.2 \
-          --install-root "${RUNNER_TEMP}/cloudsmith-cli" --output-file "${RUNNER_TEMP}/cloudsmith-cli.result"
-        grep '^executable=' "${RUNNER_TEMP}/cloudsmith-cli.result" >> "$GITHUB_OUTPUT"
+      uses: $/.github/actions/install-cloudsmith-cli
 
     - name: Resolve npm packages through Cloudsmith
       if: env.CLOUDSMITH_DEPS == 'true'
