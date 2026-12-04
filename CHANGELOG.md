@@ -9,6 +9,13 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.2.1] - 2026-12-04
+### 🚀 Changed
+- **Cloudsmith CLI 1.32.2**
+  The `cliVersion` input defaults to Cloudsmith CLI 1.32.2.
+
+---
+
 ## [2.2.0] - 2026-12-04
 ### 🚀 Changed
 - **Cloudsmith CLI 1.32.1**
@@ -136,6 +143,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+[2.2.1]: https://github.com/cloudsmith-io/cloudsmith-ado-integration/releases/tag/v2.2.1
 [2.2.0]: https://github.com/cloudsmith-io/cloudsmith-ado-integration/releases/tag/v2.2.0
 [2.1.0]: https://github.com/cloudsmith-io/cloudsmith-ado-integration/releases/tag/v2.1.0
 [1.2.1]: https://github.com/cloudsmith-io/cloudsmith-ado-integration/releases/tag/v1.2.1
