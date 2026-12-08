@@ -85,29 +85,31 @@ jobs:
         node-version: '24'
         package-manager-cache: false
 
-    - name: Install the Cloudsmith CLI
+    - name: Get a Cloudsmith token
       id: cloudsmith-cli
       if: env.CLOUDSMITH_DEPS == 'true'
-      uses: $/.github/actions/install-cloudsmith-cli
+      # This commit is not released yet (cloudsmith-io/cloudsmith-cli-action#68). Pin the release after it is released.
+      uses: cloudsmith-io/cloudsmith-cli-action@4e28851a6a46749b89079390896177df331177f3
+      with:
+        api-host: ${{ secrets.CLOUDSMITH_DEPS_API_HOST }}
+        oidc-namespace: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
+        oidc-service-slug: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
+        export-auth-token: "true"
+        configure-environment: "false"
 
     - name: Resolve npm packages through Cloudsmith
       if: env.CLOUDSMITH_DEPS == 'true'
       shell: bash
       env:
-        CLOUDSMITH_API_HOST: https://${{ secrets.CLOUDSMITH_DEPS_API_HOST }}
         CLOUDSMITH_ORG: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
-        CLOUDSMITH_SERVICE_SLUG: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
-        CLOUDSMITH_OIDC_AUDIENCE: https://github.com/${{ github.repository_owner }}
         CLOUDSMITH_REPO: ${{ secrets.CLOUDSMITH_DEPS_REPO }}
-        CLOUDSMITH_CLI: ${{ steps.cloudsmith-cli.outputs.executable }}
+        CLOUDSMITH_TOKEN: ${{ steps.cloudsmith-cli.outputs.oidc-token }}
         NPM_DOMAIN: ${{ secrets.CLOUDSMITH_DEPS_NPM_DOMAIN }}
       run: |
         set -euo pipefail
-        token="$("${CLOUDSMITH_CLI}" credential-helper generic | node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0, "utf8")).password)')"
-        echo "::add-mask::${token}"
         registry="${NPM_DOMAIN}/${CLOUDSMITH_ORG}/${CLOUDSMITH_REPO}/"
         npm config set --location=user registry "https://${registry}"
-        npm config set --location=user "//${registry}:_authToken" "${token}"
+        npm config set --location=user "//${registry}:_authToken" "${CLOUDSMITH_TOKEN}"
 
     - name: Install npm
       run: npm install -g npm@12.2.3 # zizmor: ignore[adhoc-packages] version is pinned
