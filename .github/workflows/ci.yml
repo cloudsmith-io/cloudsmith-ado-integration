@@ -22,6 +22,8 @@ jobs:
       id-token: write # exchanged for a Cloudsmith token through OIDC
     env:
       CLOUDSMITH_DEPS: ${{ secrets.CLOUDSMITH_DEPS_API_HOST != '' }}
+      # npm 11.10 and later ignore releases younger than 7 days.
+      npm_config_min_release_age: "7"
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,7 +33,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: 'cloudsmith-task/package-lock.json'
 
@@ -58,6 +60,9 @@ jobs:
           registry="${NPM_DOMAIN}/${CLOUDSMITH_ORG}/${CLOUDSMITH_REPO}/"
           npm config set --location=user registry "https://${registry}"
           npm config set --location=user "//${registry}:_authToken" "${token}"
+
+      - name: Install npm
+        run: npm install -g npm@12.2.3 # zizmor: ignore[adhoc-packages] version is pinned
 
       - name: Install dependencies
         working-directory: cloudsmith-task
@@ -104,6 +109,8 @@ jobs:
       id-token: write # exchanged for a Cloudsmith token through OIDC
     env:
       CLOUDSMITH_DEPS: ${{ secrets.CLOUDSMITH_DEPS_API_HOST != '' }}
+      # npm 11.10 and later ignore releases younger than 7 days.
+      npm_config_min_release_age: "7"
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -113,7 +120,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: 'cloudsmith-task/package-lock.json'
 
@@ -140,6 +147,9 @@ jobs:
           registry="${NPM_DOMAIN}/${CLOUDSMITH_ORG}/${CLOUDSMITH_REPO}/"
           npm config set --location=user registry "https://${registry}"
           npm config set --location=user "//${registry}:_authToken" "${token}"
+
+      - name: Install npm
+        run: npm install -g npm@12.2.3 # zizmor: ignore[adhoc-packages] version is pinned
 
       - name: Install dependencies
         working-directory: cloudsmith-task

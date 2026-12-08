@@ -69,6 +69,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CLOUDSMITH_DEPS: ${{ secrets.CLOUDSMITH_DEPS_API_HOST != '' }}
+      # npm 11.10 and later ignore releases younger than 7 days.
+      npm_config_min_release_age: "7"
 
     steps:
     - name: Checkout code
@@ -79,7 +81,7 @@ jobs:
     - name: Setup Node.js
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
-        node-version: '20'
+        node-version: '24'
         package-manager-cache: false
 
     - name: Install the Cloudsmith CLI
@@ -105,6 +107,9 @@ jobs:
         registry="${NPM_DOMAIN}/${CLOUDSMITH_ORG}/${CLOUDSMITH_REPO}/"
         npm config set --location=user registry "https://${registry}"
         npm config set --location=user "//${registry}:_authToken" "${token}"
+
+    - name: Install npm
+      run: npm install -g npm@12.2.3 # zizmor: ignore[adhoc-packages] version is pinned
 
     - name: Install dependencies
       run: |
