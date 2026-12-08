@@ -69,8 +69,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CLOUDSMITH_DEPS: ${{ secrets.CLOUDSMITH_DEPS_API_HOST != '' }}
-      # npm 11.10 and later ignore releases younger than 7 days.
-      npm_config_min_release_age: "7"
+      # npm 11.10 and later ignore releases younger than 7 days. Cloudsmith applies its own
+      # 7-day cooldown and dates each cached version from when it was cached, so its path uses 0.
+      npm_config_min_release_age: ${{ secrets.CLOUDSMITH_DEPS_API_HOST == '' && '7' || '0' }}
 
     steps:
     - name: Checkout code
