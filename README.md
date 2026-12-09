@@ -239,15 +239,15 @@ Install dependencies and run the unit tests from the task directory:
 
 ```bash
 cd cloudsmith-task
-npm ci
+pnpm install --frozen-lockfile
 node --check main.js
-npm test
+pnpm test
 ```
 
 Package the extension from the repository root:
 
 ```bash
-npx tfx-cli extension create \
+pnpm dlx tfx-cli extension create \
   --manifest-globs vss-extension.json \
   --output-path dist/
 ```

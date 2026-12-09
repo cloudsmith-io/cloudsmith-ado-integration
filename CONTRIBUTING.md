@@ -19,8 +19,8 @@ Version 1 remains on the `v1` branch. Version 2 intentionally does not include t
 
 ## Prerequisites
 
-- Node.js 20
-- npm
+- Node.js 24
+- pnpm 11
 - [Azure DevOps Extension CLI (`tfx-cli`)](https://github.com/microsoft/tfs-cli), when packaging the extension
 
 ## Repository layout
@@ -37,9 +37,9 @@ Install dependencies and run the checks:
 
 ```bash
 cd cloudsmith-task
-npm ci
+pnpm install --frozen-lockfile
 node --check main.js
-npm test
+pnpm test
 ```
 
 Do not use real API keys, PATs, or OIDC tokens in local tests. The test suite uses fake installers and credentials and must not contact Cloudsmith or Azure DevOps.
@@ -49,7 +49,7 @@ Do not use real API keys, PATs, or OIDC tokens in local tests. The test suite us
 From the repository root:
 
 ```bash
-npx tfx-cli extension create \
+pnpm dlx tfx-cli extension create \
   --manifest-globs vss-extension.json \
   --output-path dist/
 ```

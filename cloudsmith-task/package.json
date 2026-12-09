@@ -9,6 +9,7 @@
     "url": "git+https://github.com/cloudsmith-io/cloudsmith-ado-integration.git"
   },
   "main": "main.js",
+  "packageManager": "pnpm@11.29.0",
   "dependencies": {
     "azure-pipelines-task-lib": "^5.283.3"
   },

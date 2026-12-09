@@ -128,8 +128,6 @@ function main(args) {
   );
   updateFile('vss-extension.json', (text) => setVersions(text, extensionVersion, 1));
   updateFile('cloudsmith-task/package.json', (text) => setVersions(text, extensionVersion, 1));
-  // The root package and its packages[""] entry are the first two versions in the lockfile.
-  updateFile('cloudsmith-task/package-lock.json', (text) => setVersions(text, extensionVersion, 2));
   fs.writeFileSync('CHANGELOG.md', releaseChangelog(changelog, extensionVersion, cliVersion));
   console.log(extensionVersion);
   return 0;

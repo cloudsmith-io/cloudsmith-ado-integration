@@ -43,10 +43,10 @@ For example:
 
 ```bash
 cd cloudsmith-task
-npm ci
-npm test
+pnpm install --frozen-lockfile
+pnpm test
 cd ..
-npx tfx-cli extension create --manifest-globs vss-extension.json --output-path dist/
+pnpm dlx tfx-cli extension create --manifest-globs vss-extension.json --output-path dist/
 ```
 
 The workflow then:
