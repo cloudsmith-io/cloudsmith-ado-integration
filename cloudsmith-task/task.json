@@ -10,7 +10,7 @@
   "version": {
     "Major": 2,
     "Minor": 2,
-    "Patch": 1
+    "Patch": 2
   },
   "minimumAgentVersion": "3.232.1",
   "instanceNameFormat": "Set up Cloudsmith CLI $(cliVersion)",
@@ -19,7 +19,7 @@
       "name": "cliVersion",
       "type": "string",
       "label": "Cloudsmith CLI version",
-      "defaultValue": "1.32.2",
+      "defaultValue": "1.32.3",
       "required": false,
       "helpMarkDown": "CLI version to install (for example '1.20.0'), or 'latest'. Defaults to the CLI version that this task release pins. The maintainers update the pinned version for each CLI release with the same major version."
     },
