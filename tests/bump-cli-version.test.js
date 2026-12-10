@@ -34,20 +34,6 @@ const fixtures = {
   "version": "2.1.0"
 }
 `,
-  'cloudsmith-task/package-lock.json': `{
-  "name": "cloudsmith-ado-extension",
-  "version": "2.1.0",
-  "packages": {
-    "": {
-      "name": "cloudsmith-ado-extension",
-      "version": "2.1.0"
-    },
-    "node_modules/dependency": {
-      "version": "2.1.0"
-    }
-  }
-}
-`,
   'vss-extension.json': `{
   "id": "CloudsmithCliSetupAndAuthenticate",
   "version": "2.1.0"
@@ -111,10 +97,6 @@ test('a CLI bump with unreleased changes is a minor release that includes them',
   assert.strictEqual(
     files['cloudsmith-task/package.json'],
     fixtures['cloudsmith-task/package.json'].replace('2.1.0', '2.2.0'),
-  );
-  assert.strictEqual(
-    files['cloudsmith-task/package-lock.json'],
-    fixtures['cloudsmith-task/package-lock.json'].replace('2.1.0', '2.2.0').replace('2.1.0', '2.2.0'),
   );
   assert.strictEqual(files['vss-extension.json'], fixtures['vss-extension.json'].replace('2.1.0', '2.2.0'));
   assert.strictEqual(

@@ -17,22 +17,65 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # exchanged for a Cloudsmith token through OIDC
+    env:
+      CLOUDSMITH_DEPS: ${{ secrets.CLOUDSMITH_DEPS_API_HOST != '' }}
+      # pnpm-workspace.yaml ignores releases younger than 7 days. Cloudsmith applies its own
+      # 7-day cooldown and dates each cached version from when it was cached, so its path uses 0.
+      pnpm_config_minimum_release_age: ${{ secrets.CLOUDSMITH_DEPS_API_HOST == '' && '10080' || '0' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: cloudsmith-task/package.json
+
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: 'cloudsmith-task/package-lock.json'
+          node-version: '24'
+          cache: 'pnpm'
+          cache-dependency-path: 'cloudsmith-task/pnpm-lock.yaml'
 
+      - name: Install the Cloudsmith CLI
+        id: cloudsmith-cli
+        if: env.CLOUDSMITH_DEPS == 'true'
+        uses: cloudsmith-io/cloudsmith-cli-action@b8b25737af58a0fbd0123926518dd334d23c4d5c # v3.5.0
+        with:
+          api-host: ${{ secrets.CLOUDSMITH_DEPS_API_HOST }}
+          oidc-namespace: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
+          oidc-service-slug: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
+          configure-environment: "false"
+
+      # The user npmrc holds the registry and the path of the pnpm credential helper. It holds no token.
+      - name: Resolve npm packages through Cloudsmith
+        if: env.CLOUDSMITH_DEPS == 'true'
+        shell: bash
+        env:
+          CLOUDSMITH_CLI: ${{ steps.cloudsmith-cli.outputs.cli-path }}
+          CLOUDSMITH_ORG: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
+          CLOUDSMITH_REPO: ${{ secrets.CLOUDSMITH_DEPS_REPO }}
+          NPM_DOMAIN: ${{ secrets.CLOUDSMITH_DEPS_NPM_DOMAIN }}
+        run: |
+          set -euo pipefail
+          printf 'registry=https://%s/%s/%s/\n' "${NPM_DOMAIN}" "${CLOUDSMITH_ORG}" "${CLOUDSMITH_REPO}" >> ~/.npmrc
+          "${CLOUDSMITH_CLI}" credential-helper install pnpm --no-discover --domain "${NPM_DOMAIN}"
+
+      # The pnpm credential helper runs the CLI with the environment of the step that runs pnpm.
       - name: Install dependencies
         working-directory: cloudsmith-task
-        run: npm ci
+        env:
+          CLOUDSMITH_API_HOST: https://${{ secrets.CLOUDSMITH_DEPS_API_HOST }}
+          CLOUDSMITH_ORG: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
+          CLOUDSMITH_SERVICE_SLUG: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
+          CLOUDSMITH_OIDC_AUDIENCE: https://github.com/${{ github.repository_owner }}
+        run: pnpm install --frozen-lockfile
 
       - name: Check JavaScript syntax
         run: |
@@ -52,11 +95,16 @@ jobs:
 
       - name: Run unit tests
         working-directory: cloudsmith-task
-        run: npm test
+        run: pnpm test
 
       - name: Package extension
+        env:
+          CLOUDSMITH_API_HOST: https://${{ secrets.CLOUDSMITH_DEPS_API_HOST }}
+          CLOUDSMITH_ORG: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
+          CLOUDSMITH_SERVICE_SLUG: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
+          CLOUDSMITH_OIDC_AUDIENCE: https://github.com/${{ github.repository_owner }}
         run: |
-          npx tfx-cli@0.23.4 extension create --manifest-globs vss-extension.json --output-path dist/
+          pnpm dlx tfx-cli@0.23.4 extension create --manifest-globs vss-extension.json --output-path dist/
 
       - name: Verify VSIX contents
         run: |
@@ -70,23 +118,66 @@ jobs:
   test-windows:
     name: Test (Windows)
     runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write # exchanged for a Cloudsmith token through OIDC
+    env:
+      CLOUDSMITH_DEPS: ${{ secrets.CLOUDSMITH_DEPS_API_HOST != '' }}
+      # pnpm-workspace.yaml ignores releases younger than 7 days. Cloudsmith applies its own
+      # 7-day cooldown and dates each cached version from when it was cached, so its path uses 0.
+      pnpm_config_minimum_release_age: ${{ secrets.CLOUDSMITH_DEPS_API_HOST == '' && '10080' || '0' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: cloudsmith-task/package.json
+
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: 'cloudsmith-task/package-lock.json'
+          node-version: '24'
+          cache: 'pnpm'
+          cache-dependency-path: 'cloudsmith-task/pnpm-lock.yaml'
 
+      - name: Install the Cloudsmith CLI
+        id: cloudsmith-cli
+        if: env.CLOUDSMITH_DEPS == 'true'
+        uses: cloudsmith-io/cloudsmith-cli-action@b8b25737af58a0fbd0123926518dd334d23c4d5c # v3.5.0
+        with:
+          api-host: ${{ secrets.CLOUDSMITH_DEPS_API_HOST }}
+          oidc-namespace: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
+          oidc-service-slug: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
+          configure-environment: "false"
+
+      # The user npmrc holds the registry and the path of the pnpm credential helper. It holds no token.
+      - name: Resolve npm packages through Cloudsmith
+        if: env.CLOUDSMITH_DEPS == 'true'
+        shell: bash
+        env:
+          CLOUDSMITH_CLI: ${{ steps.cloudsmith-cli.outputs.cli-path }}
+          CLOUDSMITH_ORG: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
+          CLOUDSMITH_REPO: ${{ secrets.CLOUDSMITH_DEPS_REPO }}
+          NPM_DOMAIN: ${{ secrets.CLOUDSMITH_DEPS_NPM_DOMAIN }}
+        run: |
+          set -euo pipefail
+          printf 'registry=https://%s/%s/%s/\n' "${NPM_DOMAIN}" "${CLOUDSMITH_ORG}" "${CLOUDSMITH_REPO}" >> ~/.npmrc
+          "${CLOUDSMITH_CLI}" credential-helper install pnpm --no-discover --domain "${NPM_DOMAIN}"
+
+      # The pnpm credential helper runs the CLI with the environment of the step that runs pnpm.
       - name: Install dependencies
         working-directory: cloudsmith-task
-        run: npm ci
+        env:
+          CLOUDSMITH_API_HOST: https://${{ secrets.CLOUDSMITH_DEPS_API_HOST }}
+          CLOUDSMITH_ORG: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
+          CLOUDSMITH_SERVICE_SLUG: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
+          CLOUDSMITH_OIDC_AUDIENCE: https://github.com/${{ github.repository_owner }}
+        run: pnpm install --frozen-lockfile
 
       - name: Run unit tests
         working-directory: cloudsmith-task
-        run: npm test
+        run: pnpm test
