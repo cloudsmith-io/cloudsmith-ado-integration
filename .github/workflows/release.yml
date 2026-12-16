@@ -98,6 +98,12 @@ jobs:
         cd cloudsmith-task
         pnpm install --frozen-lockfile
 
+    - name: Export the CycloneDX SBOM of the shipped dependencies
+      run: |
+        cd cloudsmith-task
+        pnpm sbom --sbom-format cyclonedx --sbom-spec-version 1.5 --prod \
+          --out ../sbom/cloudsmith-ado-extension.cdx.json
+
     - name: Run tests and validate the public task contract
       run: |
         cd cloudsmith-task
@@ -162,6 +168,13 @@ jobs:
         if-no-files-found: error
         retention-days: 14
 
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: sbom
+        path: sbom/
+        if-no-files-found: error
+        retention-days: 14
+
   provenance:
     needs: build
     permissions:
@@ -207,6 +220,16 @@ jobs:
         name: provenance
         path: proof
 
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: sbom
+        path: sbom
+
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: sbom-attestation
+        path: sbom-proof
+
     - name: Verify the signed VSIX against this workflow and commit
       id: vsix
       env:
@@ -219,6 +242,8 @@ jobs:
           --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/provenance.yml" \
           --signer-digest "$GITHUB_SHA" --source-digest "$GITHUB_SHA" --source-ref "$GITHUB_REF"
         cp proof/attestation.json "$VSIX_FILE.sigstore.json"
+        cp sbom/cloudsmith-ado-extension.cdx.json "$VSIX_FILE.cdx.json"
+        cp sbom-proof/attestation.json "$VSIX_FILE.cdx.sigstore.json"
         # Store only the filename so the checksum works in any download directory.
         (cd dist && sha256sum "$VSIX_FILENAME" > "$VSIX_FILENAME.sha256")
         echo "vsix_file=$VSIX_FILE" >> "$GITHUB_OUTPUT"
@@ -262,6 +287,7 @@ jobs:
         } > RELEASE_NOTES.md
         (cd dist && sha256sum -c "$VSIX_FILENAME.sha256")
         gh release create "$TAG_NAME" "$VSIX_FILE" "$VSIX_FILE.sha256" "$VSIX_FILE.sigstore.json" \
+          "$VSIX_FILE.cdx.json" "$VSIX_FILE.cdx.sigstore.json" \
           --target "$GITHUB_SHA" \
           --title "Release v$RELEASE_VERSION" \
           --generate-notes \
