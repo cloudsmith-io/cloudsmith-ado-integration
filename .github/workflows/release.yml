@@ -63,8 +63,10 @@ jobs:
     name: Build and publish
     needs: version
     if: needs.version.outputs.released == 'false'
+    environment: marketplace
     permissions:
       contents: write # create the GitHub release
+      attestations: write
       id-token: write # exchanged for a Cloudsmith token through OIDC
     runs-on: ubuntu-latest
     env:
@@ -181,21 +183,35 @@ jobs:
         echo "vsix_file=$VSIX_FILE" >> $GITHUB_OUTPUT
         echo "vsix_filename=$VSIX_FILENAME" >> $GITHUB_OUTPUT
         echo "VSIX file: $VSIX_FILENAME"
-        
+        # Store only the filename so the checksum works in any download directory.
+        (cd dist && sha256sum "$VSIX_FILENAME" > "$VSIX_FILENAME.sha256")
+
+    - name: Attest VSIX build provenance
+      id: provenance
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-path: ${{ steps.vsix.outputs.vsix_file }}
+
+    - name: Verify the signed VSIX against this workflow and commit
+      env:
+        GH_TOKEN: ${{ github.token }}
+        VSIX_FILE: ${{ steps.vsix.outputs.vsix_file }}
+        BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+      run: |
+        cp "$BUNDLE" "$VSIX_FILE.sigstore.json"
+        gh attestation verify "$VSIX_FILE" --bundle "$VSIX_FILE.sigstore.json" \
+          --repo "$GITHUB_REPOSITORY" \
+          --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+          --source-digest "$GITHUB_SHA"
+
     - name: Publish to Azure DevOps Marketplace
       env:
-        TFX_PUBLISHER: ${{ vars.AZURE_DEVOPS_PUBLISHER_ID }}
-        TFX_TOKEN: ${{ secrets.AZURE_DEVOPS_PAT }}
+        VSIX_FILE: ${{ steps.vsix.outputs.vsix_file }}
         CLOUDSMITH_API_HOST: https://${{ secrets.CLOUDSMITH_DEPS_API_HOST }}
         CLOUDSMITH_ORG: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
         CLOUDSMITH_SERVICE_SLUG: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
         CLOUDSMITH_OIDC_AUDIENCE: https://github.com/${{ github.repository_owner }}
-      run: |
-        echo "Publishing extension to Azure DevOps Marketplace..."
-        pnpm dlx tfx-cli@0.23.4 extension publish \
-          --manifest-globs vss-extension.json \
-          --publisher "$TFX_PUBLISHER" \
-          --token "$TFX_TOKEN"
+      run: node scripts/release/publish-marketplace.js
 
     - name: Create GitHub Release
       env:
@@ -216,10 +232,16 @@ jobs:
           printf '1. Download the `%s` file from this release\n' "$VSIX_FILENAME"
           printf '2. Go to **Organization Settings** → **Extensions** → **Manage Extensions**\n'
           printf '3. Click **"Upload new extension"** and upload the VSIX file\n\n'
+          printf 'Before upload, check the download and its signed build provenance:\n\n'
+          printf '```bash\nsha256sum -c %s.sha256\n' "$VSIX_FILENAME"
+          printf 'gh attestation verify %s --bundle %s.sigstore.json \\\n' "$VSIX_FILENAME" "$VSIX_FILENAME"
+          printf '  --repo %s --signer-workflow %s/.github/workflows/release.yml \\\n' "$REPOSITORY" "$REPOSITORY"
+          printf '  --source-digest %s\n```\n\n' "$GITHUB_SHA"
           printf '### 📋 Changes\n'
           printf 'See the [CHANGELOG.md](https://github.com/%s/blob/main/CHANGELOG.md) for detailed changes.\n' "$REPOSITORY"
         } > RELEASE_NOTES.md
-        gh release create "$TAG_NAME" "$VSIX_FILE" \
+        (cd dist && sha256sum -c "$VSIX_FILENAME.sha256")
+        gh release create "$TAG_NAME" "$VSIX_FILE" "$VSIX_FILE.sha256" "$VSIX_FILE.sigstore.json" \
           --target "$GITHUB_SHA" \
           --title "Release v$RELEASE_VERSION" \
           --generate-notes \
