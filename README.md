@@ -228,6 +228,26 @@ The standalone CLI owns the token exchange in `@2`. The task supplies the Clouds
 
 </details>
 
+## Verify a release
+
+For manual installation, download the VSIX, its `.vsix.sha256` checksum and its `.vsix.sigstore.json` bundle from the [GitHub release](https://github.com/cloudsmith-io/cloudsmith-ado-integration/releases) into one directory. In that directory, set `VSIX` to the filename and check the download.
+
+```bash
+sha256sum -c "$VSIX.sha256"
+```
+
+On macOS, use `shasum -a 256 -c "$VSIX.sha256"`. A matching checksum confirms that the file matches the recorded digest. To verify who built it and from which commit, run the [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) command in the release notes before installing it.
+
+You can also look up the signed build provenance directly on GitHub.
+
+```bash
+gh attestation verify "$VSIX" \
+  --repo cloudsmith-io/cloudsmith-ado-integration \
+  --signer-workflow cloudsmith-io/cloudsmith-ado-integration/.github/workflows/release.yml
+```
+
+The attestation covers the exact VSIX submitted to Marketplace and attached to the GitHub release. Older releases without a bundle predate this check.
+
 ## Contributing
 
 See the [contribution guide](CONTRIBUTING.md) for the repository layout, validation commands, and pull request process.
