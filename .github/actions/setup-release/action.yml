@@ -1,0 +1,55 @@
+name: Set up release tooling
+description: Set up Node.js, pnpm and the optional Cloudsmith npm registry
+inputs:
+  api-host:
+    description: Cloudsmith dependency API host
+    required: false
+  npm-domain:
+    description: Cloudsmith dependency npm domain
+    required: false
+  org:
+    description: Cloudsmith dependency organization
+    required: false
+  repo:
+    description: Cloudsmith dependency repository
+    required: false
+  service-slug:
+    description: Cloudsmith dependency service slug
+    required: false
+runs:
+  using: composite
+  steps:
+    - name: Setup pnpm
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        package_json_file: cloudsmith-task/package.json
+
+    - name: Setup Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '24'
+        package-manager-cache: false
+
+    - name: Install the Cloudsmith CLI
+      id: cloudsmith-cli
+      if: inputs.api-host != ''
+      uses: cloudsmith-io/cloudsmith-cli-action@b8b25737af58a0fbd0123926518dd334d23c4d5c # v3.5.0
+      with:
+        api-host: ${{ inputs.api-host }}
+        oidc-namespace: ${{ inputs.org }}
+        oidc-service-slug: ${{ inputs.service-slug }}
+        configure-environment: "false"
+
+    # The user npmrc holds the registry and the path of the pnpm credential helper. It holds no token.
+    - name: Resolve npm packages through Cloudsmith
+      if: inputs.api-host != ''
+      shell: bash
+      env:
+        CLOUDSMITH_CLI: ${{ steps.cloudsmith-cli.outputs.cli-path }}
+        CLOUDSMITH_ORG: ${{ inputs.org }}
+        CLOUDSMITH_REPO: ${{ inputs.repo }}
+        NPM_DOMAIN: ${{ inputs.npm-domain }}
+      run: |
+        set -euo pipefail
+        printf 'registry=https://%s/%s/%s/\n' "${NPM_DOMAIN}" "${CLOUDSMITH_ORG}" "${CLOUDSMITH_REPO}" >> ~/.npmrc
+        "${CLOUDSMITH_CLI}" credential-helper install pnpm --no-discover --domain "${NPM_DOMAIN}"

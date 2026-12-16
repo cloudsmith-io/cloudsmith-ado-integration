@@ -243,7 +243,7 @@ You can also look up the signed build provenance directly on GitHub.
 ```bash
 gh attestation verify "$VSIX" \
   --repo cloudsmith-io/cloudsmith-ado-integration \
-  --signer-workflow cloudsmith-io/cloudsmith-ado-integration/.github/workflows/release.yml
+  --signer-workflow cloudsmith-io/cloudsmith-ado-integration/.github/workflows/provenance.yml
 ```
 
 The attestation covers the exact VSIX submitted to Marketplace and attached to the GitHub release. Older releases without a bundle predate this check.
