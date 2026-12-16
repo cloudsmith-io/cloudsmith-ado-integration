@@ -58,8 +58,8 @@ The workflow then:
 1. Confirms the release, extension manifest, task manifest, and package versions match.
 2. Runs the unit and public-contract tests.
 3. Confirms that the `v1` maintenance branch exists for a version 2 or later release.
-4. Builds one VSIX, writes a portable `.vsix.sha256` checksum and generates a [signed build provenance attestation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) for its digest.
-5. Verifies the VSIX against the repository, release workflow and source commit before requesting a Marketplace credential.
+4. Builds one VSIX without Marketplace access. A separate reusable workflow hashes it on a fresh runner and generates a [signed build provenance attestation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) for its digest.
+5. Verifies the VSIX against the signer workflow, source commit and ref in the `publish` job, then writes a portable `.vsix.sha256` checksum.
 6. Publishes that VSIX to Marketplace, checks its SHA-256 digest again and attaches the file, checksum and `.sigstore.json` bundle to the GitHub release. The release notes include the [verification command](../README.md#verify-a-release).
 
 ## Cloudsmith CLI updates
@@ -75,5 +75,5 @@ The script ignores a CLI release with a different major version. A new CLI major
 | Version mismatch | Align all three manifests with the newest version in `CHANGELOG.md`. |
 | Contract test failure | Restore the stable extension/task identity or document and plan a new major. |
 | Missing `v1` branch | Restore the version 1 maintenance branch before releasing version 2 or later. |
-| Attestation failure | Check the release job's `attestations: write` and `id-token: write` permissions. A verification failure blocks publication. |
+| Attestation failure | Check the `provenance` job's `attestations: write` and `id-token: write` permissions. A verification failure blocks publication. |
 | Marketplace authentication failure | Confirm the policy on the manifest publisher matches the repository, workflow filename and environment. Rerun the failed job to obtain a fresh credential. |

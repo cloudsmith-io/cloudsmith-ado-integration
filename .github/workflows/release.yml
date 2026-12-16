@@ -59,18 +59,15 @@ jobs:
           exit 1
         fi
 
-  build-and-publish:
-    name: Build and publish
+  build:
+    name: Build
     needs: version
     if: needs.version.outputs.released == 'false'
-    environment: marketplace
     permissions:
-      contents: write # create the GitHub release
-      attestations: write
+      contents: read
       id-token: write # exchanged for a Cloudsmith token through OIDC
     runs-on: ubuntu-latest
     env:
-      CLOUDSMITH_DEPS: ${{ secrets.CLOUDSMITH_DEPS_API_HOST != '' }}
       # pnpm-workspace.yaml ignores releases younger than 7 days. Cloudsmith applies its own
       # 7-day cooldown and dates each cached version from when it was cached, so its path uses 0.
       pnpm_config_minimum_release_age: ${{ secrets.CLOUDSMITH_DEPS_API_HOST == '' && '10080' || '0' }}
@@ -81,40 +78,14 @@ jobs:
       with:
         persist-credentials: false
 
-    - name: Setup pnpm
-      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      with:
-        package_json_file: cloudsmith-task/package.json
-
-    - name: Setup Node.js
-      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-      with:
-        node-version: '24'
-        package-manager-cache: false
-
-    - name: Install the Cloudsmith CLI
-      id: cloudsmith-cli
-      if: env.CLOUDSMITH_DEPS == 'true'
-      uses: cloudsmith-io/cloudsmith-cli-action@b8b25737af58a0fbd0123926518dd334d23c4d5c # v3.5.0
+    - name: Set up release tooling
+      uses: ./.github/actions/setup-release
       with:
         api-host: ${{ secrets.CLOUDSMITH_DEPS_API_HOST }}
-        oidc-namespace: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
-        oidc-service-slug: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
-        configure-environment: "false"
-
-    # The user npmrc holds the registry and the path of the pnpm credential helper. It holds no token.
-    - name: Resolve npm packages through Cloudsmith
-      if: env.CLOUDSMITH_DEPS == 'true'
-      shell: bash
-      env:
-        CLOUDSMITH_CLI: ${{ steps.cloudsmith-cli.outputs.cli-path }}
-        CLOUDSMITH_ORG: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
-        CLOUDSMITH_REPO: ${{ secrets.CLOUDSMITH_DEPS_REPO }}
-        NPM_DOMAIN: ${{ secrets.CLOUDSMITH_DEPS_NPM_DOMAIN }}
-      run: |
-        set -euo pipefail
-        printf 'registry=https://%s/%s/%s/\n' "${NPM_DOMAIN}" "${CLOUDSMITH_ORG}" "${CLOUDSMITH_REPO}" >> ~/.npmrc
-        "${CLOUDSMITH_CLI}" credential-helper install pnpm --no-discover --domain "${NPM_DOMAIN}"
+        npm-domain: ${{ secrets.CLOUDSMITH_DEPS_NPM_DOMAIN }}
+        org: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
+        repo: ${{ secrets.CLOUDSMITH_DEPS_REPO }}
+        service-slug: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
 
     # The pnpm credential helper runs the CLI with the environment of the step that runs pnpm.
     - name: Install dependencies
@@ -183,26 +154,75 @@ jobs:
         echo "vsix_file=$VSIX_FILE" >> $GITHUB_OUTPUT
         echo "vsix_filename=$VSIX_FILENAME" >> $GITHUB_OUTPUT
         echo "VSIX file: $VSIX_FILENAME"
-        # Store only the filename so the checksum works in any download directory.
-        (cd dist && sha256sum "$VSIX_FILENAME" > "$VSIX_FILENAME.sha256")
 
-    - name: Attest VSIX build provenance
-      id: provenance
-      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        subject-path: ${{ steps.vsix.outputs.vsix_file }}
+        name: vsix
+        path: ${{ steps.vsix.outputs.vsix_file }}
+        if-no-files-found: error
+        retention-days: 14
+
+  provenance:
+    needs: build
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
+    uses: ./.github/workflows/provenance.yml
+
+  publish:
+    name: Publish
+    needs: [version, provenance]
+    environment: marketplace
+    permissions:
+      contents: write
+      attestations: read
+      id-token: write
+    runs-on: ubuntu-latest
+    env:
+      pnpm_config_minimum_release_age: ${{ secrets.CLOUDSMITH_DEPS_API_HOST == '' && '10080' || '0' }}
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Set up release tooling
+      uses: ./.github/actions/setup-release
+      with:
+        api-host: ${{ secrets.CLOUDSMITH_DEPS_API_HOST }}
+        npm-domain: ${{ secrets.CLOUDSMITH_DEPS_NPM_DOMAIN }}
+        org: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
+        repo: ${{ secrets.CLOUDSMITH_DEPS_REPO }}
+        service-slug: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
+
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: vsix
+        path: dist
+
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: provenance
+        path: proof
 
     - name: Verify the signed VSIX against this workflow and commit
+      id: vsix
       env:
         GH_TOKEN: ${{ github.token }}
-        VSIX_FILE: ${{ steps.vsix.outputs.vsix_file }}
-        BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
       run: |
-        cp "$BUNDLE" "$VSIX_FILE.sigstore.json"
-        gh attestation verify "$VSIX_FILE" --bundle "$VSIX_FILE.sigstore.json" \
-          --repo "$GITHUB_REPOSITORY" \
-          --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
-          --source-digest "$GITHUB_SHA"
+        VSIX_FILE=$(find dist/ -name "*.vsix" | head -n 1)
+        VSIX_FILENAME=$(basename "$VSIX_FILE")
+        gh attestation verify "$VSIX_FILE" --bundle proof/attestation.json \
+          --repo "$GITHUB_REPOSITORY" --deny-self-hosted-runners \
+          --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/provenance.yml" \
+          --signer-digest "$GITHUB_SHA" --source-digest "$GITHUB_SHA" --source-ref "$GITHUB_REF"
+        cp proof/attestation.json "$VSIX_FILE.sigstore.json"
+        # Store only the filename so the checksum works in any download directory.
+        (cd dist && sha256sum "$VSIX_FILENAME" > "$VSIX_FILENAME.sha256")
+        echo "vsix_file=$VSIX_FILE" >> "$GITHUB_OUTPUT"
+        echo "vsix_filename=$VSIX_FILENAME" >> "$GITHUB_OUTPUT"
 
     - name: Publish to Azure DevOps Marketplace
       env:
@@ -235,8 +255,8 @@ jobs:
           printf 'Before upload, check the download and its signed build provenance:\n\n'
           printf '```bash\nsha256sum -c %s.sha256\n' "$VSIX_FILENAME"
           printf 'gh attestation verify %s --bundle %s.sigstore.json \\\n' "$VSIX_FILENAME" "$VSIX_FILENAME"
-          printf '  --repo %s --signer-workflow %s/.github/workflows/release.yml \\\n' "$REPOSITORY" "$REPOSITORY"
-          printf '  --source-digest %s\n```\n\n' "$GITHUB_SHA"
+          printf '  --repo %s --signer-workflow %s/.github/workflows/provenance.yml \\\n' "$REPOSITORY" "$REPOSITORY"
+          printf '  --signer-digest %s --source-digest %s --deny-self-hosted-runners\n```\n\n' "$GITHUB_SHA" "$GITHUB_SHA"
           printf '### 📋 Changes\n'
           printf 'See the [CHANGELOG.md](https://github.com/%s/blob/main/CHANGELOG.md) for detailed changes.\n' "$REPOSITORY"
         } > RELEASE_NOTES.md
