@@ -9,6 +9,17 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.2.3] - 2026-12-18
+### 🚀 Changed
+- **Node.js 24 task runtime**
+  The task declares the `Node24` execution handler. Azure Pipelines agents that support Node.js 24 no longer show the Node.js 20 end-of-life warning. Agents earlier than 4.265.0 continue to use the `Node20_1` handler. On a host that cannot run Node.js 24, use agent 4.271.0 or later.
+
+### 🛡️ Security
+- **semver 5.7.3**
+  The packaged `semver` dependency is 5.7.3, which fixes a regular expression denial of service in range parsing.
+
+---
+
 ## [2.2.2] - 2026-12-10
 ### 🚀 Changed
 - **Cloudsmith CLI 1.32.3**
@@ -150,6 +161,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+[2.2.3]: https://github.com/cloudsmith-io/cloudsmith-ado-integration/releases/tag/v2.2.3
 [2.2.2]: https://github.com/cloudsmith-io/cloudsmith-ado-integration/releases/tag/v2.2.2
 [2.2.1]: https://github.com/cloudsmith-io/cloudsmith-ado-integration/releases/tag/v2.2.1
 [2.2.0]: https://github.com/cloudsmith-io/cloudsmith-ado-integration/releases/tag/v2.2.0

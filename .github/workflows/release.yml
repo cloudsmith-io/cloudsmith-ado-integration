@@ -145,7 +145,7 @@ jobs:
         CLOUDSMITH_OIDC_AUDIENCE: https://github.com/${{ github.repository_owner }}
       run: |
         echo "Building Azure DevOps extension..."
-        pnpm dlx tfx-cli@0.23.4 extension create --manifest-globs vss-extension.json --output-path ./dist/
+        pnpm dlx tfx-cli@0.24.2 extension create --manifest-globs vss-extension.json --output-path ./dist/
         
     - name: List generated files
       run: |
