@@ -47,7 +47,7 @@ async function publish(env, run = spawnSync) {
 
   // Keep the credential out of workflow outputs and error messages.
   const result = run('pnpm', [
-    'dlx', 'tfx-cli@0.23.4', 'extension', 'publish', '--vsix', VSIX_FILE, '--token', credential,
+    'dlx', 'tfx-cli@0.24.2', 'extension', 'publish', '--vsix', VSIX_FILE, '--token', credential,
   ], { stdio: 'inherit' });
   if (result.status !== 0) {
     throw new Error('TFX failed to publish the VSIX');

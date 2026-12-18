@@ -39,7 +39,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version: '26'
           cache: 'pnpm'
           cache-dependency-path: 'cloudsmith-task/pnpm-lock.yaml'
 
@@ -104,7 +104,7 @@ jobs:
           CLOUDSMITH_SERVICE_SLUG: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
           CLOUDSMITH_OIDC_AUDIENCE: https://github.com/${{ github.repository_owner }}
         run: |
-          pnpm dlx tfx-cli@0.23.4 extension create --manifest-globs vss-extension.json --output-path dist/
+          pnpm dlx tfx-cli@0.24.2 extension create --manifest-globs vss-extension.json --output-path dist/
 
       - name: Verify VSIX contents
         run: |
@@ -140,7 +140,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version: '26'
           cache: 'pnpm'
           cache-dependency-path: 'cloudsmith-task/pnpm-lock.yaml'
 

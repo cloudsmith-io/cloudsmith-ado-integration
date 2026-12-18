@@ -53,3 +53,11 @@ test('exportAuthToken is an opt-in boolean input', () => {
   assert.strictEqual(input.type, 'boolean');
   assert.strictEqual(input.defaultValue, 'false');
 });
+
+test('task runs on the Node 24 handler and keeps Node 20 for older agents', () => {
+  assert.deepStrictEqual(taskManifest.execution, {
+    Node20_1: { target: 'main.js' },
+    Node24: { target: 'main.js' },
+  });
+  assert.strictEqual(taskManifest.minimumAgentVersion, '3.232.1');
+});
