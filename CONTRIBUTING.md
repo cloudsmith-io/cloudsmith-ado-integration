@@ -17,6 +17,22 @@ The `cliVersion`, `authMethod`, `oidcNamespace`, `oidcServiceSlug`, and `apiKey`
 
 Version 1 remains on the `v1` branch. Version 2 intentionally does not include the removed `pipInstall` and `oidcAuthOnly` compatibility paths.
 
+## Supported agents
+
+The task supports every Azure Pipelines agent that Microsoft supports and that has a Node.js handler the task declares. The task declares `Node24` and `Node20_1`. `minimumAgentVersion` is `3.232.1`, the first agent with the `Node20_1` handler.
+
+Azure DevOps Services supports only the most recent agent. Azure DevOps Server sets the lower limit:
+
+| Azure DevOps Server | Agent | End of support |
+| --- | --- | --- |
+| 2019.1.2 | 3.225.0 | 2029-04-11 |
+| 2020.1.2 | 3.225.0 | 2030-10-09 |
+| 2022.2 | 3.238.0 | 2033-01-12 |
+
+Agents from 4.265.0 to 4.270.x select `Node24` with no fallback to Node.js 20. On a host that cannot run Node.js 24, use agent 4.271.0 or later.
+
+Do not remove a handler or raise `minimumAgentVersion` in the same task major. Review this section when an Azure DevOps Server version reaches end of support. Sources: [agent versions](https://learn.microsoft.com/azure/devops/pipelines/agents/v4-agent) and [Azure DevOps Server lifecycle](https://learn.microsoft.com/lifecycle/products/azure-devops-server-2019).
+
 ## Prerequisites
 
 - Node.js 24
