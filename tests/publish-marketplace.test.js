@@ -31,7 +31,7 @@ test('publishes the existing VSIX using a masked Marketplace session credential'
   assert.deepEqual(log.mock.calls.map(call => call.arguments[0]), ['::add-mask::identity', '::add-mask::session']);
   assert.equal(run.mock.callCount(), 1);
   assert.deepEqual(run.mock.calls[0].arguments.slice(0, 2), ['pnpm', [
-    'dlx', 'tfx-cli@0.23.4', 'extension', 'publish', '--vsix', env.VSIX_FILE, '--token', 'session',
+    'dlx', 'tfx-cli@0.24.2', 'extension', 'publish', '--vsix', env.VSIX_FILE, '--token', 'session',
   ]]);
 });
 

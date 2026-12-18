@@ -104,7 +104,7 @@ jobs:
           CLOUDSMITH_SERVICE_SLUG: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
           CLOUDSMITH_OIDC_AUDIENCE: https://github.com/${{ github.repository_owner }}
         run: |
-          pnpm dlx tfx-cli@0.23.4 extension create --manifest-globs vss-extension.json --output-path dist/
+          pnpm dlx tfx-cli@0.24.2 extension create --manifest-globs vss-extension.json --output-path dist/
 
       - name: Verify VSIX contents
         run: |
