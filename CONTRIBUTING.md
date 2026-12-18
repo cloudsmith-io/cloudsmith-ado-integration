@@ -19,7 +19,7 @@ Version 1 remains on the `v1` branch. Version 2 intentionally does not include t
 
 ## Prerequisites
 
-- Node.js 26
+- Node.js 24
 - pnpm 12
 - [Azure DevOps Extension CLI (`tfx-cli`)](https://github.com/microsoft/tfs-cli), when packaging the extension
 
